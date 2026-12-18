@@ -18,4 +18,4 @@ ESP32_URL = os.getenv('ESP32_URL', 'http://192.168.4.1').strip()
 ESP32_TIMEOUT = float(os.getenv('ESP32_TIMEOUT', '1.5'))
 ESP32_SPEED = int(os.getenv('ESP32_SPEED', '180'))
 ESP32_AUTO_SEND = os.getenv('ESP32_AUTO_SEND', '1').lower() not in {'0', 'false', 'no'}
-ESP32_STOP_ON_NO_HAND = os.getenv('ESP32_STOP_ON_NO_HAND', '1').lower() not in {'0', 'false', 'no'}
+ESP32_STOP_ON_NO_HAND = os.getenv('ESP32_STOP_ON_NO_HAND', '0').lower() not in {'0', 'false', 'no'}

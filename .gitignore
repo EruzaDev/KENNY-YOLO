@@ -31,4 +31,6 @@ data/gesture_captures/
 data/gesture_captures_v2/
 data/gesture_captures_v3/
 data/gesture_captures_v4/
+android/build/
+android/debug.keystore
 /yolo11n-cls.pt

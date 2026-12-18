@@ -2,10 +2,14 @@
 
 Flash `kenny_esp32_wifi.ino` to your ESP32 (Arduino IDE with **ESP32 by Espressif Systems 3.x** board package).
 
-## 1. Configure Wi-Fi
-Open `kenny_esp32_wifi.ino` and either:
-- **Router Wi-Fi (default)**: Set `WIFI_SSID` and `WIFI_PASS`. Open Serial Monitor at `115200` baud to see the printed `http://<esp32-ip>` URL.
-- **Direct Hotspot**: Set `USE_AP_MODE = true`, connect your PC to `KENNY-ESP32` (`kenny1234`), and use `http://192.168.4.1`.
+## 1. Wi-Fi Hotspot (Default — No Router Needed)
+Out of the box (`USE_AP_MODE = true`), the ESP32 creates its own Wi-Fi network:
+- **Wi-Fi SSID**: `KENNY-ESP32`
+- **Password**: `kenny1234`
+- **API URL**: `http://192.168.4.1`
+
+Connect your phone to `KENNY-ESP32` (tap **"Keep Wi-Fi connected"** if Android warns that the network has no internet), open **Kenny Camera**, and tap **Ping**.
+*(To join an existing Wi-Fi router instead, set `USE_AP_MODE = false` and fill in `WIFI_SSID` / `WIFI_PASS`.)*
 
 ## 2. Connect in Kenny Gesture Lab
 1. Open `http://127.0.0.1:8000/`.

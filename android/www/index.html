@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Kenny Camera</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+
+    <header class="hud-top">
+      <button id="esp-pill" class="pill offline" type="button">
+        <span class="dot"></span>
+        <span id="esp-pill-text">ESP32 Offline</span>
+      </button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="ESP32 Settings">⚙</button>
+    </header>
+
+    <div class="gesture-banner" id="gesture-banner">
+      <span class="gesture-icon" id="gesture-icon">✋</span>
+      <div class="gesture-info">
+        <strong id="gesture-cmd">READY</strong>
+        <small id="gesture-sub">Loading hand model…</small>
+      </div>
+    </div>
+
+    <footer class="hud-bottom">
+      <button id="flip-btn" class="dock-btn" type="button" aria-label="Switch camera">⇄ Flip</button>
+      <button id="stop-btn" class="stop-btn" type="button">STOP</button>
+      <button id="auto-btn" class="dock-btn active" type="button" aria-pressed="true">Auto: ON</button>
+    </footer>
+  </div>
+
+  <div id="drawer-backdrop" class="backdrop" hidden></div>
+  <section id="settings-drawer" class="drawer" hidden aria-label="ESP32 Settings">
+    <div class="drawer-head">
+      <h2>ESP32 Wi-Fi Settings</h2>
+      <button id="close-drawer" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+
+    <label class="field">
+      <span>ESP32 URL</span>
+      <div class="row">
+        <input id="esp-url" type="url" placeholder="http://192.168.4.1" value="http://192.168.4.1">
+        <button id="ping-btn" class="primary-btn" type="button">Ping</button>
+      </div>
+    </label>
+
+    <label class="field">
+      <span>Left Wheel PWM: <strong id="left-pwm-val">180</strong></span>
+      <input id="left-pwm" type="range" min="0" max="255" value="180">
+    </label>
+
+    <label class="field">
+      <span>Right Wheel PWM: <strong id="right-pwm-val">180</strong></span>
+      <input id="right-pwm" type="range" min="0" max="255" value="180">
+    </label>
+
+    <div class="row">
+      <button id="apply-pwm-btn" class="primary-btn" style="flex:1;height:40px" type="button">Apply Wheel PWM</button>
+      <button id="drawer-stop-btn" class="danger-btn" style="height:40px" type="button">STOP</button>
+    </div>
+
+    <label class="toggle-row">
+      <input id="stop-no-hand" type="checkbox">
+      <span>Auto-STOP when no hand in view</span>
+    </label>
+
+    <div class="legend">
+      <span>👍 Forward</span>
+      <span>✋ Stop</span>
+      <span>👈 Left</span>
+      <span>👉 Right</span>
+      <span>👌 Turn Around</span>
+    </div>
+
+    <div class="tx-box" id="tx-status">Last TX: —</div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
