@@ -1,8 +1,52 @@
-import {gestureHint} from './hand_gate.js?v=2';
 const $ = id => document.getElementById(id);
 const video = $('video'), overlay = $('overlay');
 let landmarker, stream, running = false, saved = 0, skipped = 0, lastCapture = 0;
 const HAND_EDGES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const LABEL_NAMES = {
+  open_palm: 'open palm',
+  point_left: 'point left',
+  point_right: 'point right',
+  thumbs_up: 'thumbs up',
+  circle: 'circle',
+};
+const formatLabel = label => LABEL_NAMES[label] || label.replaceAll('_', ' ');
+
+function detectGesture(points, width, height) {
+  if (!Array.isArray(points) || points.length !== 21 || width <= 0 || height <= 0) return 'unknown';
+  const dist = (a, b) => Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
+  const wrist = points[0];
+  const [indexRatio, middleRatio, ringRatio, pinkyRatio] = [[8, 6], [12, 10], [16, 14], [20, 18]].map(
+    ([tip, pip]) => dist(points[tip], wrist) / Math.max(dist(points[pip], wrist), 1)
+  );
+  const palmWidth = Math.max(dist(points[5], points[17]), 1);
+  const thumbIndexGap = dist(points[4], points[8]) / palmWidth;
+
+  // 1. Open palm: all four fingers extended and not pinched into a circle.
+  if (indexRatio > 1.28 && middleRatio > 1.28 && ringRatio > 1.28 && pinkyRatio > 1.28) return 'open_palm';
+  if (indexRatio > 1.18 && middleRatio > 1.18 && ringRatio > 1.18 && pinkyRatio > 1.18 && thumbIndexGap > .55) return 'open_palm';
+
+  // 2. Point left / Point right: index extended horizontally, middle/ring/pinky folded.
+  // Preview is mirrored via CSS scaleX(-1), so raw +x is left on screen and raw -x is right on screen.
+  if (indexRatio > 1.15 && middleRatio < 1.08 && ringRatio < 1.08 && pinkyRatio < 1.08) {
+    const dx = (points[8].x - points[5].x) * width;
+    const dy = (points[8].y - points[5].y) * height;
+    if (Math.abs(dx) > Math.abs(dy) * 0.85) {
+      return dx > 0 ? 'point_left' : 'point_right';
+    }
+  }
+
+  // 4. Circle: thumb tip and index tip touching/forming a loop.
+  if (thumbIndexGap < .55 && indexRatio < 1.35) return 'circle';
+
+  // 5. Thumbs up: all four fingers folded and thumb pointing upward.
+  const thumbExtendedUp = points[4].y < points[3].y && points[4].y < points[2].y &&
+    dist(points[4], wrist) > dist(points[3], wrist) * 1.05;
+  if (indexRatio < 1.05 && middleRatio < 1.05 && ringRatio < 1.05 && pinkyRatio < 1.05 && thumbExtendedUp) {
+    return 'thumbs_up';
+  }
+
+  return 'unknown';
+}
 async function loadDetector() {
   if (landmarker) return;
   $('status').textContent = 'Loading MediaPipe hand model…';
@@ -38,8 +82,8 @@ async function loop() {
     if(video.readyState>=2) {
       const result=landmarker.detectForVideo(video,now), points=result.landmarks?.[0];
       if(points) {
-        const box=paint(points,video.videoWidth,video.videoHeight), pose=gestureHint(points,video.videoWidth,video.videoHeight), label=$('label').value;
-        $('status').textContent=pose!=='unknown'?`Detected ${pose.replace('_',' ')}${pose===label?' · saving…':' · hold '+label.replace('_',' ')}`:'Hand seen · pose unclear; spread fingers and keep the full hand in view';
+        const box=paint(points,video.videoWidth,video.videoHeight), pose=detectGesture(points,video.videoWidth,video.videoHeight), label=$('label').value;
+        $('status').textContent=pose!=='unknown'?`Detected ${formatLabel(pose)}${pose===label?' · saving…':' · hold '+formatLabel(label)}`:'Hand seen · pose unclear; keep the full hand in view';
         if(pose===label && now-lastCapture>=333 && saved<+$('count').value) {
           lastCapture=now;
           try { await persist(points,box,label); saved++; }
@@ -53,7 +97,7 @@ async function loop() {
     await new Promise(resolve=>setTimeout(resolve,Math.max(0,100-(performance.now()-started))));
   }
   $('stop').disabled=true;$('start').disabled=false;
-  if(saved>=+$('count').value)$('status').textContent=`Complete · saved ${saved} ${$('label').value.replace('_',' ')} images.`;
+  if(saved>=+$('count').value)$('status').textContent=`Complete · saved ${saved} ${formatLabel($('label').value)} images.`;
 }
 $('start').onclick=async()=>{
   try {

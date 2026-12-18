@@ -51,6 +51,7 @@ def model_info(request: Request):
                     'last_command': request.app.state.servo.last_command if getattr(request.app.state, 'servo', None) is not None else None,
                     'last_ack': request.app.state.servo.last_ack if getattr(request.app.state, 'servo', None) is not None else None,
                 },
+                esp32=request.app.state.esp32.status() if getattr(request.app.state, 'esp32', None) is not None else None,
                 limitations='Browser hand-presence check + YOLO classification of one hand crop. '
                             'No negative training examples; real-scene accuracy is unverified.',
                 metrics_scope='Saved metrics evaluate the classifier on reserved dataset views, not the browser hand-gated pipeline.')
@@ -104,6 +105,8 @@ async def webcam(socket: WebSocket):
                 if payload.get('type') == 'no_hand':
                     stabilizer.reset()
                     servo = getattr(socket.app.state, 'servo', None)
+                    esp32 = getattr(socket.app.state, 'esp32', None)
+                    esp32_state = await run_in_threadpool(esp32.handle_no_hand) if esp32 is not None else None
                     await socket.send_json(dict(task='classify', predictions=[], scores={},
                         stable_gesture=None, message='No gesture detected',
                         rejection_reason=payload.get('reason', 'No hand detected'), latency_ms=0,
@@ -114,7 +117,8 @@ async def webcam(socket: WebSocket):
                             'command_sent': None,
                             'last_command': servo.last_command if servo is not None else None,
                             'last_ack': servo.last_ack if servo is not None else None,
-                        }))
+                        },
+                        esp32=esp32_state))
                     continue
                 data = base64.b64decode(payload['image'], validate=True)
                 image = await run_in_threadpool(decode_image, data)
@@ -144,6 +148,11 @@ async def webcam(socket: WebSocket):
                     'last_command': servo.last_command if servo is not None else None,
                     'last_ack': servo.last_ack if servo is not None else None,
                 }
+                esp32 = getattr(socket.app.state, 'esp32', None)
+                if esp32 is not None:
+                    stabilized['esp32'] = await run_in_threadpool(
+                        esp32.handle_gesture, stabilized.get('stable_gesture')
+                    )
                 await socket.send_json(stabilized)
             except (ValueError, KeyError, TypeError, binascii.Error) as exc:
                 await socket.send_json({'error': str(exc)})

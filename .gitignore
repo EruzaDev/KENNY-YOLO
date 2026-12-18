@@ -25,7 +25,10 @@ data/ok_hand_crops/
 !models/webcam_fist/best.pt
 !models/gesture_captures/best.pt
 !models/gesture_captures_v2/best.pt
+!models/gesture_captures_v4/best.pt
 data/dataset_creator/
 data/gesture_captures/
 data/gesture_captures_v2/
+data/gesture_captures_v3/
+data/gesture_captures_v4/
 /yolo11n-cls.pt

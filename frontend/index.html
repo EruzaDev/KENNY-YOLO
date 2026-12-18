@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#163d32">
   <title>Kenny · Gesture Studio</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=11">
+  <link rel="stylesheet" href="/static/css/style.css?v=12">
 </head>
 <body>
   <header>
@@ -16,7 +16,7 @@
   <main>
     <section class="intro">
       <div><p class="eyebrow"><span class="status-dot"></span> YOUR HANDS. A NEW WAY TO CONNECT.</p><h1>Small gestures.<br><span>Clear intentions.</span></h1><p>A little movement, a meaningful signal. Explore hand gesture<br class="desktop-break"> recognition with your camera or a photo.</p></div>
-      <div class="intro-note"><span class="note-icon">↗</span><p>Built to see<br><strong>beyond the background.</strong></p><span class="note-caption">ONE HAND · THREE GESTURES</span></div>
+      <div class="intro-note"><span class="note-icon">↗</span><p>Built to see<br><strong>beyond the background.</strong></p><span class="note-caption">ONE HAND · FIVE GESTURES · ESP32 WI-FI</span></div>
     </section>
 
     <div class="section-heading"><h2>Recognition workspace</h2><span>01 / EXPERIMENT</span></div>
@@ -48,7 +48,7 @@
           <div id="upload-actions" hidden><label class="primary file-label" tabindex="0" role="button">Choose image<input id="upload" type="file" accept="image/jpeg,image/png" hidden></label><button id="reset">Reset</button><small>JPEG / PNG · max 5 MB</small></div>
           <span id="timing">— ms · — FPS</span>
         </div>
-        <details class="capture-details"><summary>Collect labeled examples <span>OPTIONAL ↗</span></summary><div id="example-actions" class="example-capture"><label for="example-label">Actual gesture<select id="example-label"><option value="">Choose a gesture</option><option value="ok">OK</option><option value="thumbs_up">Thumbs Up</option><option value="open_palm">Open Palm</option></select></label><label for="example-count">Pictures<input id="example-count" type="number" min="1" max="20" value="1"></label><button id="save-example" disabled>Download pictures</button><small>Captures the selected number of hand crops from the live camera. Nothing is uploaded or trained automatically.</small></div></details>
+        <details class="capture-details"><summary>Collect labeled examples <span>OPTIONAL ↗</span></summary><div id="example-actions" class="example-capture"><label for="example-label">Actual gesture<select id="example-label"><option value="">Choose a gesture</option><option value="open_palm">Open Palm</option><option value="thumbs_up">Thumbs Up</option><option value="point_left">Point Left</option><option value="point_right">Point Right</option><option value="circle">Circle</option></select></label><label for="example-count">Pictures<input id="example-count" type="number" min="1" max="20" value="1"></label><button id="save-example" disabled>Download pictures</button><small>Captures the selected number of hand crops from the live camera. Nothing is uploaded or trained automatically.</small></div></details>
         <p id="error" role="alert"></p>
       </section>
 
@@ -61,10 +61,39 @@
           <div class="confidence-track" role="presentation"><div id="confidence-bar"></div></div>
           <p id="function">Function: —</p>
           <p id="class-scores" class="muted" aria-label="Classifier scores"></p>
-          <div class="prediction-footnote" id="arduino-panel">
-            <div id="arduino-status">Arduino: checking connection…</div>
-            <div id="arduino-last" style="font-family: monospace; margin-top: 4px;">Last TX: —</div>
-            <pre id="arduino-log" style="font-family: monospace; font-size: 0.78rem; margin: 6px 0 0; max-height: 90px; overflow-y: auto; white-space: pre-wrap; opacity: 0.9;"></pre>
+        </section>
+        <section class="panel esp32-panel" aria-label="ESP32 Wi-Fi controller">
+          <div class="card-heading">
+            <h2>ESP32 Wi-Fi Link</h2>
+            <span id="esp32-badge" class="esp32-badge offline">○ Offline</span>
+          </div>
+          <div class="esp32-url-row">
+            <input id="esp32-url" type="url" placeholder="http://192.168.4.1" value="http://192.168.4.1" aria-label="ESP32 Wi-Fi API URL">
+            <button id="esp32-connect" type="button" class="primary">Ping</button>
+          </div>
+          <div class="slider-setting">
+            <label for="esp32-speed">Motor speed <output id="esp32-speed-value">180</output></label>
+            <input id="esp32-speed" type="range" min="60" max="255" value="180">
+          </div>
+          <div class="esp32-toggles">
+            <label class="check-label"><input type="checkbox" id="esp32-auto" checked> Auto-send gestures to ESP32</label>
+            <label class="check-label"><input type="checkbox" id="esp32-stop-no-hand" checked> Stop robot when no hand</label>
+          </div>
+          <div class="esp32-pad" role="group" aria-label="Manual robot controls">
+            <span></span>
+            <button type="button" class="esp32-cmd" data-cmd="MOVE_FORWARD">▲ Forward</button>
+            <span></span>
+            <button type="button" class="esp32-cmd" data-cmd="TURN_LEFT">◀ Left</button>
+            <button type="button" class="esp32-cmd esp32-btn-stop" data-cmd="STOP">■ STOP</button>
+            <button type="button" class="esp32-cmd" data-cmd="TURN_RIGHT">▶ Right</button>
+            <span></span>
+            <button type="button" class="esp32-cmd" data-cmd="TURN_AROUND">↻ Turn Around</button>
+            <span></span>
+          </div>
+          <div class="prediction-footnote">
+            <div id="esp32-status">ESP32: ready to connect</div>
+            <div id="esp32-last" style="font-family: monospace; margin-top: 4px;">Last TX: —</div>
+            <pre id="esp32-log" class="esp32-log"></pre>
           </div>
         </section>
         <section class="panel settings">
@@ -77,11 +106,13 @@
       </aside>
     </div>
 
-    <section class="gesture-guide" aria-label="Supported gestures">
-      <div class="guide-intro"><p class="eyebrow">THE GESTURE LANGUAGE</p><h2>Three gestures.<br>One clear message.</h2></div>
-      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">✋</span><div><h3>Open Palm</h3><p>OPEN SERVO (60°)</p></div><span class="gesture-number">01</span></div>
-      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👍</span><div><h3>Like / Thumbs Up</h3><p>CLOSE SERVO (0°)</p></div><span class="gesture-number">02</span></div>
-      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👌</span><div><h3>OK</h3><p>HOLD POSITION</p></div><span class="gesture-number">03</span></div>
+    <section class="gesture-guide gesture-guide-five" aria-label="Supported gestures">
+      <div class="guide-intro"><p class="eyebrow">THE GESTURE LANGUAGE</p><h2>Five gestures.<br>Direct ESP32 control.</h2></div>
+      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">✋</span><div><h3>Open Palm</h3><p>STOP ROBOT</p></div><span class="gesture-number">01</span></div>
+      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👍</span><div><h3>Thumbs Up</h3><p>MOVE FORWARD</p></div><span class="gesture-number">02</span></div>
+      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👈</span><div><h3>Point Left</h3><p>TURN LEFT</p></div><span class="gesture-number">03</span></div>
+      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👉</span><div><h3>Point Right</h3><p>TURN RIGHT</p></div><span class="gesture-number">04</span></div>
+      <div class="gesture-card"><span class="gesture-emoji" aria-hidden="true">👌</span><div><h3>Circle</h3><p>TURN AROUND (180°)</p></div><span class="gesture-number">05</span></div>
     </section>
 
     <section id="results" class="results-section" aria-label="Current model results">
@@ -115,6 +146,6 @@
     </section>
     <footer><a href="/" class="footer-brand">kenny<span> / VISION LAB</span></a><span>Made for curiosity. Grounded in evidence.</span><span class="footer-local"><span class="status-dot"></span> RUNNING LOCALLY</span></footer>
   </main>
-  <script type="module" src="/static/js/app.js?v=14"></script>
+  <script type="module" src="/static/js/app.js?v=15"></script>
 </body>
 </html>

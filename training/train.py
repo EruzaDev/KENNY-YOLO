@@ -20,14 +20,14 @@ def main():
     import torch
     import ultralytics
     from ultralytics import YOLO
-    from training.transforms import GestureTrainer, BackgroundGestureTrainer, BalancedBackgroundGestureTrainer, ResolutionBalancedTrainer, StableBackbonePalmTrainer, FistThumbTrainer, PhotoBackgroundTrainer
+    from training.transforms import GestureTrainer, DirectionalGestureTrainer, BackgroundGestureTrainer, BalancedBackgroundGestureTrainer, ResolutionBalancedTrainer, StableBackbonePalmTrainer, FistThumbTrainer, PhotoBackgroundTrainer
     from training.camera_crops import CameraCropTrainer
 
     config = yaml.safe_load(args.config.read_text())
     profile = config.pop('augmentation_profile', 'standard')
-    if profile not in {'standard', 'background', 'background_balanced', 'background_balanced_resolution', 'background_balanced_stable_backbone', 'background_balanced_fist_thumb', 'background_balanced_photos', 'balanced_camera_crops'}:
+    if profile not in {'standard', 'directional', 'background', 'background_balanced', 'background_balanced_resolution', 'background_balanced_stable_backbone', 'background_balanced_fist_thumb', 'background_balanced_photos', 'balanced_camera_crops'}:
         raise ValueError('Unknown augmentation profile.')
-    trainer = {'standard':GestureTrainer, 'background':BackgroundGestureTrainer,
+    trainer = {'standard':GestureTrainer, 'directional':DirectionalGestureTrainer, 'background':BackgroundGestureTrainer,
                'background_balanced':BalancedBackgroundGestureTrainer,
                'background_balanced_resolution':ResolutionBalancedTrainer,
                'background_balanced_stable_backbone':StableBackbonePalmTrainer,

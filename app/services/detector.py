@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from PIL import Image, ImageOps
-from app.core.gestures import CLASSES, LEGACY_CLASSES, CAPTURE_CLASSES, GESTURE_FUNCTIONS, GESTURE_LABELS
+from app.core.gestures import CLASSES, LEGACY_CLASSES, CAPTURE_CLASSES, FIVE_CLASSES, SIX_CLASSES, GESTURE_FUNCTIONS, GESTURE_LABELS
 
 
 
@@ -33,7 +33,7 @@ class Detector:
         from ultralytics import YOLO
         model = YOLO(str(self.path))
         names = [model.names[k] for k in sorted(model.names)]
-        if model.task != 'classify' or tuple(names) not in {CLASSES, LEGACY_CLASSES, CAPTURE_CLASSES}:
+        if model.task != 'classify' or tuple(names) not in {CLASSES, LEGACY_CLASSES, CAPTURE_CLASSES, FIVE_CLASSES, SIX_CLASSES}:
             raise ValueError('Checkpoint has an unsupported gesture class mapping.')
         declared = metadata['classes']
         declared_names = [declared[str(i)] if str(i) in declared else declared[i] for i in range(len(declared))]
@@ -52,7 +52,9 @@ class Detector:
             disk_hash = hashlib.sha256(self.path.read_bytes()).hexdigest()
         except OSError:
             pass
-        expected = CAPTURE_CLASSES if tuple(self.classes) == CAPTURE_CLASSES else CLASSES
+        expected = (FIVE_CLASSES if tuple(self.classes) == FIVE_CLASSES else
+                    SIX_CLASSES if tuple(self.classes) == SIX_CLASSES else
+                    CAPTURE_CLASSES if tuple(self.classes) == CAPTURE_CLASSES else CLASSES)
         return dict(checkpoint_sha256=loaded_hash,
                     checkpoint_on_disk_sha256=disk_hash,
                     restart_required=bool(self.model is not None and loaded_hash != disk_hash),

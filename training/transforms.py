@@ -25,11 +25,12 @@ class MildNoise:
         return tensor
 
 
-def transform(size: int, augment: bool = False):
+def transform(size: int, augment: bool = False, horizontal_flip: bool = True):
     steps = [Letterbox(size)]
     if augment:
-        steps += [T.RandomHorizontalFlip(.5),
-                  T.RandomAffine(8, translate=(.04, .04), scale=(.94, 1.04), fill=255),
+        if horizontal_flip:
+            steps += [T.RandomHorizontalFlip(.5)]
+        steps += [T.RandomAffine(8, translate=(.04, .04), scale=(.94, 1.04), fill=255),
                   T.ColorJitter(brightness=.15, contrast=.15, saturation=.1),
                   T.RandomApply([T.GaussianBlur(3, sigma=(.1, .6))], p=.1)]
     steps += [T.ToTensor()]
@@ -40,9 +41,9 @@ def transform(size: int, augment: bool = False):
 
 
 class GestureDataset(ClassificationDataset):
-    def __init__(self, root, args, augment=False, prefix=''):
+    def __init__(self, root, args, augment=False, prefix='', horizontal_flip=True):
         super().__init__(root=root, args=args, augment=augment, prefix=prefix)
-        self.torch_transforms = transform(args.imgsz, augment)
+        self.torch_transforms = transform(args.imgsz, augment, horizontal_flip=horizontal_flip)
 
 
 class GestureValidator(ClassificationValidator):
@@ -65,6 +66,13 @@ class GestureTrainer(ClassificationTrainer):
         self.loss_names = ['loss']
         return GestureValidator(self.test_loader, self.save_dir, args=copy(self.args),
                                 _callbacks=self.callbacks)
+
+
+class DirectionalGestureTrainer(GestureTrainer):
+    """Preserves left/right orientation by disabling horizontal flip during training."""
+    def build_dataset(self, img_path, mode='train', batch=None):
+        return GestureDataset(root=img_path, args=self.args, augment=mode == 'train',
+                              prefix=mode, horizontal_flip=False)
 
 
 def background_transform(size: int, augment: bool = False):

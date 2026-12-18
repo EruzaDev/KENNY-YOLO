@@ -1,6 +1,6 @@
 """Per-connection stabilization with immediate abstention on weak evidence."""
 from collections import deque
-from app.core.gestures import CAPTURE_CLASSES, GESTURE_FUNCTIONS, GESTURE_LABELS
+from app.core.gestures import CAPTURE_CLASSES, SIX_CLASSES, GESTURE_FUNCTIONS, GESTURE_LABELS
 
 
 class Stabilizer:
@@ -42,7 +42,7 @@ def check_thumb_evidence(result: dict, pose_hint: str = 'unknown') -> dict:
 
 def check_gesture_evidence(result: dict, gesture_hint: str = 'unknown') -> dict:
     """Use a clear 21-joint pose to confirm or correct the image-model label."""
-    if gesture_hint not in {'unknown', *CAPTURE_CLASSES}:
+    if gesture_hint not in {'unknown', *CAPTURE_CLASSES, *SIX_CLASSES}:
         raise ValueError('Invalid MediaPipe gesture evidence.')
     if gesture_hint == 'unknown' or not result.get('scores'):
         return result

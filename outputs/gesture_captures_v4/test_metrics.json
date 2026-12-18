@@ -1,0 +1,90 @@
+{
+  "task": "classify",
+  "split": "test",
+  "checkpoint_sha256": "adf199618ae6cb86e26b8d2c32f673dbaf3721564f72ebdb9b4ffaa5f56fef08",
+  "confidence": 0,
+  "count": 375,
+  "accuracy": 0.968,
+  "raw_top1_accuracy": 0.968,
+  "coverage": 1.0,
+  "classification_report": {
+    "circle": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 75
+    },
+    "open_palm": {
+      "precision": 1.0,
+      "recall": 0.88,
+      "f1-score": 0.9361702127659575,
+      "support": 75
+    },
+    "point_left": {
+      "precision": 0.8809523809523809,
+      "recall": 0.9866666666666667,
+      "f1-score": 0.930817610062893,
+      "support": 75
+    },
+    "point_right": {
+      "precision": 0.9866666666666667,
+      "recall": 0.9866666666666667,
+      "f1-score": 0.9866666666666668,
+      "support": 75
+    },
+    "thumbs_up": {
+      "precision": 0.9866666666666667,
+      "recall": 0.9866666666666667,
+      "f1-score": 0.9866666666666668,
+      "support": 75
+    }
+  },
+  "confusion_matrix": [
+    [
+      75,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      66,
+      9,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      74,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      74,
+      1
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      74
+    ]
+  ],
+  "labels": [
+    "circle",
+    "open_palm",
+    "point_left",
+    "point_right",
+    "thumbs_up"
+  ],
+  "limitations": [
+    "Chronological test frames come from the same single-person gesture capture sessions as training.",
+    "This does not measure accuracy on new people, cameras, rooms, or lighting."
+  ]
+}

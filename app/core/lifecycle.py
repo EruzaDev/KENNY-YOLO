@@ -10,8 +10,14 @@ from app.core.config import (
     SERVO_BAUD,
     SERVO_OPEN_ANGLE,
     SERVO_CLOSE_ANGLE,
+    ESP32_URL,
+    ESP32_TIMEOUT,
+    ESP32_SPEED,
+    ESP32_AUTO_SEND,
+    ESP32_STOP_ON_NO_HAND,
 )
 from app.services.detector import Detector
+from app.services.esp32_wifi import Esp32WifiClient
 from arduino_servo.gesture_servo import GestureServoMapper, ServoController
 
 
@@ -39,9 +45,21 @@ async def lifespan(application):
             logger.warning('Arduino servo unavailable (%s); continuing without hardware output.', exc)
     application.state.servo = servo
     application.state.servo_mapper = mapper
+    application.state.esp32 = Esp32WifiClient(
+        base_url=ESP32_URL,
+        timeout=ESP32_TIMEOUT,
+        speed=ESP32_SPEED,
+        auto_send=ESP32_AUTO_SEND,
+        stop_on_no_hand=ESP32_STOP_ON_NO_HAND,
+    )
     try:
         yield
     finally:
+        try:
+            if application.state.esp32.connected and application.state.esp32.last_command != 'STOP':
+                application.state.esp32.send_command('STOP', gesture='shutdown', force=True)
+        except Exception:
+            pass
         if servo is not None:
             try:
                 servo.set_angle(SERVO_CLOSE_ANGLE)

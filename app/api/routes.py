@@ -1,5 +1,6 @@
 """FastAPI validation and routing over the shared inference handlers."""
-from fastapi import APIRouter, File, Form, Query, Request, UploadFile, WebSocket, HTTPException
+from fastapi import APIRouter, Body, File, Form, Query, Request, UploadFile, WebSocket, HTTPException
+from starlette.concurrency import run_in_threadpool
 import json
 import time
 from app.core.config import ROOT
@@ -9,11 +10,20 @@ from app.services import results
 router = APIRouter()
 
 
+DATASET_CREATOR_LABELS = {
+    'open_palm',
+    'point_left',
+    'point_right',
+    'thumbs_up',
+    'circle',
+}
+
+
 @router.post('/dataset/capture')
 async def dataset_capture(image: UploadFile = File(...), label: str = Form(...),
                           annotation: str = Form(...)):
     """Persist one locally captured, MediaPipe-annotated dataset frame."""
-    if label not in {'ok', 'open_palm', 'like'}:
+    if label not in DATASET_CREATOR_LABELS:
         raise HTTPException(400, 'Unsupported dataset label')
     data = await image.read()
     if not data or len(data) > 5 * 1024 * 1024:
@@ -46,7 +56,7 @@ def model_info(request: Request):
 async def predict(request: Request, file: UploadFile = File(...),
                   confidence: float = Query(.8, ge=0, le=1),
                   pose_hint: str = Query('unknown', pattern='^(unknown|thumb_folded|thumb_extended)$'),
-                  gesture_hint: str = Query('unknown', pattern='^(unknown|ok|open_palm|like)$')):
+                  gesture_hint: str = Query('unknown', pattern='^(unknown|ok|open_palm|like|circle|point_left|point_right|rock_n_roll|thumbs_up)$')):
     return await handlers.predict(request, file, confidence, pose_hint, gesture_hint)
 
 
@@ -63,3 +73,40 @@ def results_image(request: Request, name: str):
 @router.websocket('/webcam')
 async def webcam(socket: WebSocket):
     await handlers.webcam(socket)
+
+
+@router.get('/esp32/status')
+def esp32_status(request: Request):
+    return request.app.state.esp32.status()
+
+
+@router.post('/esp32/config')
+async def esp32_config(request: Request, payload: dict = Body(...)):
+    client = request.app.state.esp32
+    state = client.configure(
+        base_url=payload.get('url'),
+        speed=payload.get('speed'),
+        auto_send=payload.get('auto_send'),
+        stop_on_no_hand=payload.get('stop_on_no_hand'),
+    )
+    if payload.get('ping'):
+        state = await run_in_threadpool(client.ping)
+    return state
+
+
+@router.post('/esp32/ping')
+async def esp32_ping(request: Request):
+    return await run_in_threadpool(request.app.state.esp32.ping)
+
+
+@router.post('/esp32/command')
+async def esp32_command(request: Request, payload: dict = Body(...)):
+    command = str(payload.get('command', '')).upper()
+    gesture = payload.get('gesture') or 'manual'
+    try:
+        _, state = await run_in_threadpool(
+            request.app.state.esp32.send_command, command, gesture, True
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return state
